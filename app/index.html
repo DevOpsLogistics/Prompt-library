@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Thư viện prompt NotebookLM chạy hoàn toàn trên máy." />
+    <title>NotebookLM Prompt Library</title>
+    <link rel="icon" type="image/png" href="logo-anime-circle.png" />
+    <link rel="apple-touch-icon" href="logo-anime-circle.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <button class="menu-button" id="menuButton" aria-label="Mở danh sách prompt" aria-expanded="false">☰</button>
+        <a class="brand" href="#">
+          <span class="brand-mark" aria-hidden="true">
+            <img class="brand-logo" src="logo-anime-circle.png" alt="Logo Prompt Library" />
+          </span>
+          <span class="brand-copy">
+            <strong>Prompt Library</strong>
+          </span>
+        </a>
+        <label class="search">
+          <span class="sr-only">Tìm prompt</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.4-4.4m2.4-5.1A7.5 7.5 0 1 1 4 11.5a7.5 7.5 0 0 1 15 0Z" /></svg>
+          <input id="searchInput" type="search" placeholder="Tìm chủ đề..." autocomplete="off" />
+          <kbd>/</kbd>
+        </label>
+        <span class="local-badge">LOCAL</span>
+      </header>
+
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-heading">
+          <span>Chủ đề</span>
+          <span id="promptCount">0</span>
+        </div>
+        <nav id="promptList" aria-label="Danh sách prompt"></nav>
+        <p class="sidebar-note">Nội dung được đọc trực tiếp từ catalogue PROMPTS.md.</p>
+      </aside>
+
+      <main class="main" id="mainContent">
+        <div class="loading" id="loadingState">Đang đọc thư viện prompt…</div>
+        <div class="empty hidden" id="emptyState">
+          <strong>Không tìm thấy prompt</strong>
+          <span>Thử một từ khóa khác.</span>
+        </div>
+
+        <article class="detail hidden" id="detailView">
+          <div class="detail-heading">
+            <div>
+              <p class="eyebrow" id="categoryLabel"></p>
+              <h1 id="promptTitle"></h1>
+            </div>
+            <div class="detail-actions">
+              <button class="notebooklm-button" id="notebooklmButton" type="button" title="Sao chép prompt và mở NotebookLM">
+                <span class="notebooklm-button-mark" aria-hidden="true">N</span>
+                <span>Tạo bằng NotebookLM</span>
+              </button>
+              <button class="canva-button" id="canvaButton" type="button">
+                <span class="canva-button-mark" aria-hidden="true">C</span>
+                <span>Tạo bằng Canva AI</span>
+              </button>
+              <button class="copy-button" id="copyButton" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h11v11H8z" /><path d="M5 16H4V4h12v1" /></svg>
+                <span>Sao chép prompt</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="tabs" role="tablist" aria-label="Nội dung prompt">
+            <button class="tab active" id="previewTab" role="tab" aria-selected="true" aria-controls="previewPanel">Xem thử</button>
+            <button class="tab" id="promptTab" role="tab" aria-selected="false" aria-controls="promptPanel">Prompt đầy đủ</button>
+          </div>
+
+          <section class="panel" id="previewPanel" role="tabpanel" aria-labelledby="previewTab">
+            <div class="preview-toolbar">
+              <div>
+                <strong>Giao diện tham khảo</strong>
+                <span id="previewMeta"></span>
+              </div>
+              <a id="sourceLink" href="#" target="_blank" rel="noreferrer">Xem nguồn ↗</a>
+            </div>
+            <div class="preview-stage" id="previewStage">
+              <img id="previewImage" alt="" />
+              <div class="preview-fallback" id="previewFallback" aria-hidden="true">
+                <span class="mock-index">01 / OVERVIEW</span>
+                <strong id="mockTitle">DESIGN<br />WITH INTENT</strong>
+                <span class="mock-caption">A visual direction for your next NotebookLM deck.</span>
+                <span class="mock-line"></span>
+              </div>
+            </div>
+            <div class="thumbnails" id="thumbnails" aria-label="Chọn ảnh xem thử"></div>
+            <p class="preview-note" id="previewNote">Ảnh mẫu được lấy từ repo gốc và cần mạng để hiển thị. Khung mô phỏng sẽ xuất hiện nếu ảnh không tải được.</p>
+          </section>
+
+          <section class="panel prompt-panel hidden" id="promptPanel" role="tabpanel" aria-labelledby="promptTab">
+            <div class="prompt-toolbar">
+              <span>Dán prompt này vào phần tạo Slide Deck của NotebookLM.</span>
+              <span id="charCount"></span>
+            </div>
+            <pre id="promptText"></pre>
+          </section>
+        </article>
+      </main>
+    </div>
+
+    <div class="scrim" id="scrim"></div>
+    <div class="canva-modal hidden" id="canvaModal" aria-hidden="true">
+      <div class="canva-modal-backdrop" id="canvaModalBackdrop"></div>
+      <section class="canva-dialog" role="dialog" aria-modal="true" aria-labelledby="canvaDialogTitle">
+        <header class="canva-dialog-header">
+          <div>
+            <p>CANVA PRO WORKFLOW</p>
+            <h2 id="canvaDialogTitle">Tạo thiết kế với Canva AI</h2>
+          </div>
+          <button class="canva-close" id="canvaClose" type="button" aria-label="Đóng Canva Mode">×</button>
+        </header>
+
+        <div class="canva-dialog-body">
+          <form class="canva-form" id="canvaForm">
+            <div class="canva-theme-card">
+              <span>Mẫu thị giác tham khảo</span>
+              <strong id="canvaThemeName"></strong>
+            </div>
+
+            <div class="canva-category-picker canva-field--wide">
+              <span>Nhóm thiết kế Canva AI</span>
+              <div class="canva-category-list" id="canvaCategoryList" role="group" aria-label="Chọn nhóm thiết kế">
+                <button type="button" data-canva-category="design"><span aria-hidden="true">✦</span>Thiết kế</button>
+                <button type="button" data-canva-category="social"><span aria-hidden="true">♥</span>Mạng xã hội</button>
+                <button type="button" data-canva-category="presentation"><span aria-hidden="true">▣</span>Bài thuyết trình</button>
+                <button type="button" data-canva-category="marketing"><span aria-hidden="true">◖</span>Marketing</button>
+                <button type="button" data-canva-category="poster"><span aria-hidden="true">▥</span>Poster</button>
+                <button type="button" data-canva-category="invitation"><span aria-hidden="true">▤</span>Thiệp &amp; Thiệp mời</button>
+                <button type="button" data-canva-category="logo"><span aria-hidden="true">◎</span>Logo</button>
+                <button type="button" data-canva-category="education"><span aria-hidden="true">▧</span>Hoạt động học tập</button>
+              </div>
+              <small id="canvaCategoryHelp"></small>
+            </div>
+
+            <label class="canva-field canva-field--wide">
+              <span>Chủ đề hoặc nội dung chính <b>*</b></span>
+              <textarea id="canvaTopic" rows="3" placeholder="Ví dụ: Giới thiệu ứng dụng quản lý tài chính cá nhân cho người trẻ"></textarea>
+            </label>
+
+            <div class="canva-pdf-upload canva-field--wide">
+              <span>Tài liệu nguồn PDF <em>Tùy chọn</em></span>
+              <div class="canva-pdf-row">
+                <label class="canva-pdf-drop" id="canvaPdfDrop" for="canvaPdfInput">
+                  <input id="canvaPdfInput" type="file" accept="application/pdf,.pdf" />
+                  <span class="canva-pdf-badge" aria-hidden="true">PDF</span>
+                  <span class="canva-pdf-copy">
+                    <strong id="canvaPdfName">Kéo thả PDF vào đây</strong>
+                    <small id="canvaPdfMeta">Hoặc bấm chọn file từ máy</small>
+                  </span>
+                  <span class="canva-pdf-action" id="canvaPdfAction">Chọn file</span>
+                </label>
+                <button class="canva-pdf-remove hidden" id="canvaPdfRemove" type="button" aria-label="Xóa file PDF đã chọn">×</button>
+              </div>
+              <small class="canva-pdf-help">Tối đa 20 MB. File chỉ được gửi khi bạn bấm Generate và không được lưu trong trình duyệt.</small>
+            </div>
+
+            <label class="canva-field">
+              <span>Loại thiết kế</span>
+              <select id="canvaFormat"></select>
+            </label>
+
+            <label class="canva-field">
+              <span>Số trang</span>
+              <input id="canvaPages" type="number" min="1" max="30" value="10" />
+            </label>
+
+            <label class="canva-field">
+              <span>Đối tượng xem</span>
+              <input id="canvaAudience" type="text" placeholder="Nhà đầu tư, khách hàng, học sinh..." />
+            </label>
+
+            <label class="canva-field">
+              <span>Mục tiêu thiết kế</span>
+              <input id="canvaGoal" type="text" placeholder="Thuyết phục, giới thiệu, đào tạo..." />
+            </label>
+
+            <label class="canva-field">
+              <span>Ngôn ngữ đầu ra</span>
+              <select id="canvaLanguage">
+                <option value="Vietnamese">Tiếng Việt</option>
+                <option value="English">Tiếng Anh</option>
+                <option value="Bilingual Vietnamese and English">Song ngữ Việt – Anh</option>
+              </select>
+            </label>
+
+            <label class="canva-field">
+              <span>Tên thương hiệu</span>
+              <input id="canvaBrand" type="text" placeholder="Tên dự án hoặc công ty" />
+            </label>
+
+            <label class="canva-field canva-field--wide">
+              <span>Màu thương hiệu</span>
+              <input id="canvaColors" type="text" placeholder="Ví dụ: #172B4D, #36B37E, trắng — để trống nếu dùng màu của theme" />
+            </label>
+
+            <label class="canva-field canva-field--wide">
+              <span>Thông tin bắt buộc hoặc CTA</span>
+              <textarea id="canvaRequirements" rows="2" placeholder="Số liệu, thông điệp, logo, website hoặc lời kêu gọi hành động cần xuất hiện"></textarea>
+            </label>
+
+            <label class="canva-field canva-field--wide">
+              <span>Biến thể muốn xuất bản sau bản chính</span>
+              <input id="canvaVariants" type="text" placeholder="Ví dụ: Instagram Post, Story, Facebook Post và LinkedIn Post" />
+            </label>
+
+            <fieldset class="canva-options canva-field--wide">
+              <legend>Tận dụng Canva Pro</legend>
+              <label><input id="canvaBrandKit" type="checkbox" checked /> Áp dụng Brand Kit sau khi tạo</label>
+              <label><input id="canvaPremium" type="checkbox" checked /> Ưu tiên asset premium phù hợp</label>
+              <label><input id="canvaEditable" type="checkbox" checked /> Giữ mọi thành phần thành lớp chỉnh sửa được</label>
+              <label><input id="canvaResize" type="checkbox" checked /> Tạo bộ đa kích thước bằng Resize</label>
+              <label><input id="canvaAiAssets" type="checkbox" checked /> Dùng Magic Media cho hình ảnh riêng</label>
+              <label><input id="canvaTranslate" type="checkbox" /> Chuẩn bị thêm phiên bản tiếng Anh</label>
+            </fieldset>
+          </form>
+
+          <aside class="canva-output">
+            <div class="canva-output-heading">
+              <div>
+                <span>Prompt dành cho Canva AI</span>
+                <small id="canvaPromptCount"></small>
+              </div>
+              <button id="canvaRegenerate" type="button">Cập nhật</button>
+            </div>
+            <div class="canva-output-tabs" role="tablist" aria-label="Chọn loại prompt">
+              <button class="active" id="canvaDefaultTab" type="button" role="tab" aria-selected="true">Prompt mặc định</button>
+              <button id="canvaAiTab" type="button" role="tab" aria-selected="false">✦ AI viết riêng</button>
+            </div>
+            <div class="canva-prompt-panel" id="canvaDefaultPanel" role="tabpanel" aria-labelledby="canvaDefaultTab">
+              <pre id="canvaPromptOutput"></pre>
+            </div>
+            <div class="canva-prompt-panel hidden" id="canvaAiPanel" role="tabpanel" aria-labelledby="canvaAiTab">
+              <div class="canva-ai-empty" id="canvaAiEmpty">
+                <button class="canva-ai-generate" id="canvaGenerateAi" type="button">
+                  <img src="logo-anime-circle.png" alt="" aria-hidden="true" />
+                  <span>Generate bằng Cockpit AI</span>
+                </button>
+              </div>
+              <div class="canva-ai-loading hidden" id="canvaAiLoading" role="status" aria-live="polite">
+                <div class="canva-ai-loading-mark" aria-hidden="true">
+                  <img src="logo-anime-circle.png" alt="" />
+                </div>
+                <strong>Đang tạo prompt</strong>
+                <span id="canvaAiLoadingMessage">Cockpit AI đang viết riêng theo brief của bạn</span>
+                <div class="canva-ai-loading-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+              </div>
+              <pre class="hidden" id="canvaAiPromptOutput"></pre>
+            </div>
+            <div class="canva-output-actions">
+              <button class="canva-copy" id="canvaCopy" type="button">Sao chép prompt</button>
+              <button class="canva-open" id="canvaOpen" type="button">Sao chép & mở Canva AI ↗</button>
+            </div>
+            <p class="canva-tip"><strong>Cách dùng:</strong> Trong Canva AI, chọn <em>Design for me</em>, chọn đúng loại thiết kế rồi dán prompt. Sau khi có bản nháp, dùng Brand Kit, Resize và Translate để hoàn thiện cả bộ nội dung.</p>
+          </aside>
+        </div>
+      </section>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite">Đã sao chép prompt</div>
+    <script src="parser.js"></script>
+    <script src="custom-prompts.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
